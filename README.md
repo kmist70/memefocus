@@ -19,9 +19,8 @@
 
 ### Stretch Features
 - **Chaos Mode**: Layers multiple audio/video clips simultaneously for high-intensity feedback.
-- **App Whitelisting**: Suppresses the trigger logic for specific applications (e.g., Zoom, VLC).
 - **Productivity Dashboard**: Visual summary of total focus time, distraction counts, and trends.
-- **Goal Setting**: Work/break duration goals (e.g., Pomodoro integration).
+- **Goal Setting**: Work/break duration goals.
 
 ## Tech Stack & Architecture
 - **Gaze Detection Engine**: Python, OpenCV, MediaPipe (Face Mesh/Iris tracking).
@@ -37,7 +36,7 @@
    ```
 3. Create a virtual environment and install dependencies:
    ```bash
-   python -m venv venv
+   python3 -m venv venv
    source venv/bin/activate  # On Windows use `venv\Scripts\activate`
    pip install -r requirements.txt
    ```
