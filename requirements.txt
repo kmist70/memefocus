@@ -1,0 +1,13 @@
+# Gaze Detection Engine
+opencv-python>=4.8.0
+mediapipe>=0.10.0
+
+# Overlay & Media Controller
+PyQt6>=6.5.0
+python-vlc>=3.0.0
+
+# Testing & CI
+pytest>=7.4.0
+pytest-cov>=4.1.0
+ruff>=0.1.0
+black>=23.7.0
