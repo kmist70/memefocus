@@ -1,6 +1,6 @@
 import cv2
 
-
+# new file
 def get_camera(index: int = 0) -> cv2.VideoCapture:
     cap = cv2.VideoCapture(index)
     if not cap.isOpened():
