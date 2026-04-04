@@ -35,6 +35,11 @@ def test_run_feed_break_on_read_failure(monkeypatch):
     monkeypatch.setattr(camera.cv2, "imshow", lambda *args, **kwargs: None)
     monkeypatch.setattr(camera.cv2, "waitKey", lambda x: 0)
 
+    mock_tracker = MagicMock()
+    mock_tracker.process_frame.return_value = ((0.5, 0.5), "Focused")
+    mock_tracker.is_calibrated = True
+    monkeypatch.setattr(camera, "GazeTracker", lambda: mock_tracker)
+
     camera.run_feed(mock_cap)
 
     assert mock_cap.read.call_count == 2
@@ -54,6 +59,11 @@ def test_run_feed_quit_on_q_key(monkeypatch):
     monkeypatch.setattr(camera.cv2, "imshow", lambda *args, **kwargs: None)
     monkeypatch.setattr(camera.cv2, "waitKey", mock_waitKey)
 
+    mock_tracker = MagicMock()
+    mock_tracker.process_frame.return_value = ((0.5, 0.5), "Focused")
+    mock_tracker.is_calibrated = True
+    monkeypatch.setattr(camera, "GazeTracker", lambda: mock_tracker)
+
     camera.run_feed(mock_cap)
 
     assert mock_cap.read.call_count == 1
@@ -69,6 +79,11 @@ def test_main(monkeypatch):
     monkeypatch.setattr(camera.cv2, "imshow", lambda *args, **kwargs: None)
     monkeypatch.setattr(camera.cv2, "waitKey", lambda x: 0)
     monkeypatch.setattr(camera.cv2, "destroyAllWindows", lambda: None)
+
+    mock_tracker = MagicMock()
+    mock_tracker.process_frame.return_value = ((0.5, 0.5), "Focused")
+    mock_tracker.is_calibrated = True
+    monkeypatch.setattr(camera, "GazeTracker", lambda: mock_tracker)
 
     mock_cap.release = MagicMock()
 
