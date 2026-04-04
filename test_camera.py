@@ -1,5 +1,6 @@
 import pytest
 from unittest.mock import MagicMock
+import numpy as np
 import camera
 
 
@@ -28,7 +29,8 @@ def test_get_camera_failure(monkeypatch):
 def test_run_feed_break_on_read_failure(monkeypatch):
     mock_cap = MagicMock()
 
-    mock_cap.read.side_effect = [(True, "frame1"), (False, None)]
+    dummy_frame = np.zeros((480, 640, 3), dtype=np.uint8)
+    mock_cap.read.side_effect = [(True, dummy_frame), (False, None)]
 
     monkeypatch.setattr(camera.cv2, "imshow", lambda *args, **kwargs: None)
     monkeypatch.setattr(camera.cv2, "waitKey", lambda x: 0)
@@ -41,7 +43,8 @@ def test_run_feed_break_on_read_failure(monkeypatch):
 def test_run_feed_quit_on_q_key(monkeypatch):
     mock_cap = MagicMock()
 
-    mock_cap.read.return_value = (True, "frame")
+    dummy_frame = np.zeros((480, 640, 3), dtype=np.uint8)
+    mock_cap.read.return_value = (True, dummy_frame)
 
     key_presses = [ord("q")]
 
@@ -59,7 +62,8 @@ def test_run_feed_quit_on_q_key(monkeypatch):
 def test_main(monkeypatch):
     mock_cap = MagicMock()
     mock_cap.isOpened.return_value = True
-    mock_cap.read.side_effect = [(True, "frame"), (False, None)]
+    dummy_frame = np.zeros((480, 640, 3), dtype=np.uint8)
+    mock_cap.read.side_effect = [(True, dummy_frame), (False, None)]
 
     monkeypatch.setattr(camera.cv2, "VideoCapture", lambda idx: mock_cap)
     monkeypatch.setattr(camera.cv2, "imshow", lambda *args, **kwargs: None)
