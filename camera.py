@@ -93,6 +93,12 @@ def run_feed(cap: cv2.VideoCapture) -> None:
         if cv2.waitKey(1) & 0xFF == ord("q"):
             break
 
+    if face_mesh is not None:
+        try:
+            face_mesh.close()
+        except Exception:
+            pass
+
 
 def main() -> None:
     cap = get_camera()
