@@ -96,7 +96,7 @@ def test_main(monkeypatch):
 def test_gaze_tracker_init(monkeypatch):
     monkeypatch.setattr(camera, "mp", MagicMock())
     tracker = camera.GazeTracker()
-    
+
     assert tracker.calibration_frames == 0
     assert tracker.required_calibration_frames == 60
     assert tracker.baseline_iris is None
@@ -107,22 +107,22 @@ def test_gaze_tracker_init(monkeypatch):
 def test_get_iris_center(monkeypatch):
     monkeypatch.setattr(camera, "mp", MagicMock())
     tracker = camera.GazeTracker()
-    
+
     # Mock landmarks
     mock_landmarks = MagicMock()
     mock_landmarks.landmark = [MagicMock() for _ in range(478)]
-    
+
     # Set iris point coordinates
     for i in [474, 475, 476, 477]:  # left iris
         mock_landmarks.landmark[i].x = 0.4
         mock_landmarks.landmark[i].y = 0.5
-    
+
     for i in [469, 470, 471, 472]:  # right iris
         mock_landmarks.landmark[i].x = 0.6
         mock_landmarks.landmark[i].y = 0.5
-    
+
     result = tracker.get_iris_center(mock_landmarks)
-    
+
     assert result is not None
     assert len(result) == 2
     assert np.isclose(result[0], 0.5)  # average of 0.4 and 0.6
@@ -133,15 +133,15 @@ def test_process_frame_no_face(monkeypatch):
     monkeypatch.setattr(camera, "mp", MagicMock())
     tracker = camera.GazeTracker()
     dummy_frame = np.zeros((480, 640, 3), dtype=np.uint8)
-    
+
     mock_face_mesh = MagicMock()
     mock_face_mesh.process.return_value = MagicMock(multi_face_landmarks=None)
     tracker.face_mesh = mock_face_mesh
-    
+
     monkeypatch.setattr(camera.cv2, "cvtColor", lambda x, y: x)
-    
+
     result = tracker.process_frame(dummy_frame)
-    
+
     assert result == (None, "No Face Detected")
 
 
@@ -149,19 +149,21 @@ def test_process_frame_calibration(monkeypatch):
     monkeypatch.setattr(camera, "mp", MagicMock())
     tracker = camera.GazeTracker()
     dummy_frame = np.zeros((480, 640, 3), dtype=np.uint8)
-    
+
     # Mock face mesh and landmarks
     mock_landmarks = MagicMock()
     mock_landmarks.landmark = [MagicMock(x=0.5, y=0.5) for _ in range(478)]
-    
+
     mock_face_mesh = MagicMock()
-    mock_face_mesh.process.return_value = MagicMock(multi_face_landmarks=[mock_landmarks])
+    mock_face_mesh.process.return_value = MagicMock(
+        multi_face_landmarks=[mock_landmarks]
+    )
     tracker.face_mesh = mock_face_mesh
-    
+
     monkeypatch.setattr(camera.cv2, "cvtColor", lambda x, y: x)
-    
+
     iris_pos, status = tracker.process_frame(dummy_frame)
-    
+
     assert "Calibrating" in status
     assert tracker.calibration_frames == 1
     assert tracker.baseline_iris is not None
@@ -171,23 +173,25 @@ def test_process_frame_focused(monkeypatch):
     monkeypatch.setattr(camera, "mp", MagicMock())
     tracker = camera.GazeTracker()
     dummy_frame = np.zeros((480, 640, 3), dtype=np.uint8)
-    
+
     # Mock face mesh and landmarks
     mock_landmarks = MagicMock()
     mock_landmarks.landmark = [MagicMock(x=0.5, y=0.5) for _ in range(478)]
-    
+
     mock_face_mesh = MagicMock()
-    mock_face_mesh.process.return_value = MagicMock(multi_face_landmarks=[mock_landmarks])
+    mock_face_mesh.process.return_value = MagicMock(
+        multi_face_landmarks=[mock_landmarks]
+    )
     tracker.face_mesh = mock_face_mesh
-    
+
     monkeypatch.setattr(camera.cv2, "cvtColor", lambda x, y: x)
-    
+
     # Manually calibrate
     tracker.is_calibrated = True
     tracker.baseline_iris = np.array([0.5, 0.5])
-    
+
     iris_pos, status = tracker.process_frame(dummy_frame)
-    
+
     assert status == "Focused"
     assert iris_pos is not None
 
@@ -196,21 +200,23 @@ def test_process_frame_distracted(monkeypatch):
     monkeypatch.setattr(camera, "mp", MagicMock())
     tracker = camera.GazeTracker()
     dummy_frame = np.zeros((480, 640, 3), dtype=np.uint8)
-    
+
     # Mock face mesh and landmarks with different iris position
     mock_landmarks = MagicMock()
     mock_landmarks.landmark = [MagicMock(x=0.5, y=0.5) for _ in range(478)]
-    
+
     mock_face_mesh = MagicMock()
-    mock_face_mesh.process.return_value = MagicMock(multi_face_landmarks=[mock_landmarks])
+    mock_face_mesh.process.return_value = MagicMock(
+        multi_face_landmarks=[mock_landmarks]
+    )
     tracker.face_mesh = mock_face_mesh
-    
+
     monkeypatch.setattr(camera.cv2, "cvtColor", lambda x, y: x)
-    
+
     # Manually calibrate with baseline far from current position
     tracker.is_calibrated = True
     tracker.baseline_iris = np.array([0.3, 0.3])
-    
+
     iris_pos, status = tracker.process_frame(dummy_frame)
-    
+
     assert status == "Distracted!"
