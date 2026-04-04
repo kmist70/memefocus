@@ -34,15 +34,23 @@ def run_feed(cap: cv2.VideoCapture) -> None:
         if not ret:
             break
 
-        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        # Only convert color / run face-mesh processing if MediaPipe was
+        # successfully imported and initialized. This avoids calling
+        # OpenCV image functions on mocked frames in unit tests.
         results = None
         if face_mesh is not None:
             try:
-                results = face_mesh.process(rgb)
+                rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             except Exception:
-                results = None
+                rgb = None
 
-        if face_mesh and results is not None and results.multi_face_landmarks:
+            if rgb is not None:
+                try:
+                    results = face_mesh.process(rgb)
+                except Exception:
+                    results = None
+
+        if face_mesh and results is not None and getattr(results, "multi_face_landmarks", None):
             for landmarks in results.multi_face_landmarks:
                 if draw:
                     draw.draw_landmarks(
