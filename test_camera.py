@@ -91,3 +91,4 @@ def test_main(monkeypatch):
 
     assert mock_cap.release.called
     assert mock_cap.read.call_count == 2
+
