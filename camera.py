@@ -10,7 +10,7 @@ class GazeTracker:
             max_num_faces=1,
             refine_landmarks=True,
             min_detection_confidence=0.5,
-            min_tracking_confidence=0.5
+            min_tracking_confidence=0.5,
         )
         self.calibration_frames = 0
         self.required_calibration_frames = 60
@@ -23,8 +23,18 @@ class GazeTracker:
         left_iris_indices = [474, 475, 476, 477]
         right_iris_indices = [469, 470, 471, 472]
 
-        left_iris_pts = np.array([[landmarks.landmark[i].x, landmarks.landmark[i].y] for i in left_iris_indices])
-        right_iris_pts = np.array([[landmarks.landmark[i].x, landmarks.landmark[i].y] for i in right_iris_indices])
+        left_iris_pts = np.array(
+            [
+                [landmarks.landmark[i].x, landmarks.landmark[i].y]
+                for i in left_iris_indices
+            ]
+        )
+        right_iris_pts = np.array(
+            [
+                [landmarks.landmark[i].x, landmarks.landmark[i].y]
+                for i in right_iris_indices
+            ]
+        )
 
         left_center = left_iris_pts.mean(axis=0)
         right_center = right_iris_pts.mean(axis=0)
@@ -45,17 +55,21 @@ class GazeTracker:
             if self.baseline_iris is None:
                 self.baseline_iris = current_iris_pos
             else:
-                self.baseline_iris = (self.baseline_iris * self.calibration_frames + current_iris_pos) / (self.calibration_frames + 1)
-            
+                self.baseline_iris = (
+                    self.baseline_iris * self.calibration_frames + current_iris_pos
+                ) / (self.calibration_frames + 1)
+
             self.calibration_frames += 1
             if self.calibration_frames >= self.required_calibration_frames:
                 self.is_calibrated = True
-            
-            progress = int((self.calibration_frames / self.required_calibration_frames) * 100)
+
+            progress = int(
+                (self.calibration_frames / self.required_calibration_frames) * 100
+            )
             return current_iris_pos, f"Calibrating: {progress}% (Look at Center)"
 
         deviation = np.linalg.norm(current_iris_pos - self.baseline_iris)
-        
+
         status = "Distracted!" if deviation > self.focus_threshold else "Focused"
         return current_iris_pos, status
 
@@ -117,4 +131,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
