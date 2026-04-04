@@ -50,7 +50,11 @@ def run_feed(cap: cv2.VideoCapture) -> None:
                 except Exception:
                     results = None
 
-        if face_mesh and results is not None and getattr(results, "multi_face_landmarks", None):
+        if (
+            face_mesh
+            and results is not None
+            and getattr(results, "multi_face_landmarks", None)
+        ):
             for landmarks in results.multi_face_landmarks:
                 if draw:
                     draw.draw_landmarks(
