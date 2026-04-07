@@ -14,6 +14,16 @@ jobs:
     - name: Check out repository
       uses: actions/checkout@v4
 
+    - name: Set up Miniconda
+      uses: conda-incubator/setup-miniconda@v3
+      with:
+        auto-activate-base: false
+
+    - name: Create conda env & install deps
+      run: |
+        mamba create -y -n testenv -c conda-forge python=3.11 pyqt pytest pytest-cov black ruff mamba
+        conda run -n testenv pip install -r requirements.txt
+
     - name: Install system libraries for Qt
       run: |
         sudo apt-get update
@@ -27,14 +37,13 @@ jobs:
 
     - name: Install dependencies
       run: |
-        python -m pip install --upgrade pip
-        pip install -r requirements.txt
+        echo "Dependencies installed in conda env (see earlier step)"
 
     - name: Run Black (Formatting Check)
-      run: black --check .
+      run: conda run -n testenv black --check .
 
     - name: Run Ruff (Linting Check)
-      run: ruff check .
+      run: conda run -n testenv ruff check .
 
     - name: Run Pytest with Coverage
-      run: pytest --cov=. --cov-fail-under=80
+      run: conda run -n testenv pytest --cov=. --cov-fail-under=80
