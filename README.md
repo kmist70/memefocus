@@ -28,7 +28,7 @@
 - **Session Manager & Data Storage**: Python Threading, SQLite / JSON.
 
 ## Local Environment Setup
-1. Ensure Python 3.9+ is installed.
+1. Ensure Python 3.9 (e.g., 3.9.6) is installed (Note: Python 3.12+ is currently unsupported by MediaPipe).
 2. Clone the repository:
    ```bash
    git clone https://github.com/SP26-UIUC-CS222/Team-26.100.git
@@ -36,7 +36,7 @@
    ```
 3. Create a virtual environment and install dependencies:
    ```bash
-   python3 -m venv venv
+   python3.9 -m venv venv
    source venv/bin/activate  # On Windows use `venv\Scripts\activate`
    pip install -r requirements.txt
    ```
