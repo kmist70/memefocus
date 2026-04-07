@@ -10,6 +10,9 @@ from PyQt6.QtWidgets import QApplication
 
 from overlay import OverlayWindow
 
+# mark these tests as GUI/integration so CI can skip them by default
+pytestmark = pytest.mark.gui
+
 
 @pytest.fixture(scope="module")
 def app():
