@@ -5,6 +5,10 @@ import sys
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
+
+# If PyQt6 (or its native libs) can't be imported, skip this entire module
+pytest.importorskip("PyQt6")
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication
 
