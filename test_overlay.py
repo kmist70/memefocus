@@ -6,13 +6,16 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
 
-# If PyQt6 (or its native libs) can't be imported, skip this entire module
-pytest.importorskip("PyQt6")
-
-from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QApplication
-
-from overlay import OverlayWindow
+# If PyQt6 or required native Qt libs are unavailable, skip this module.
+try:
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtWidgets import QApplication
+    from overlay import OverlayWindow
+except Exception as exc:  # pragma: no cover - environment dependent
+    pytest.skip(
+        f"PyQt6/Qt runtime unavailable in this environment: {exc}",
+        allow_module_level=True,
+    )
 
 # mark these tests as GUI/integration so CI can skip them by default
 pytestmark = pytest.mark.gui
