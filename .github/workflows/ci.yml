@@ -17,7 +17,7 @@ jobs:
     - name: Install system libraries for Qt
       run: |
         sudo apt-get update
-        sudo apt-get install -y libgl1-mesa-glx libegl1-mesa
+        sudo apt-get install -y --no-install-recommends libgl1 libgl1-mesa-dri libegl-mesa0
 
     - name: Set up Python
       uses: actions/setup-python@v4
