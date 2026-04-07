@@ -21,7 +21,7 @@ jobs:
 
     - name: Create conda env & install deps
       run: |
-        mamba create -y -n testenv -c conda-forge python=3.11 pyqt pytest pytest-cov black ruff mamba
+        mamba create -y -n testenv -c conda-forge python=3.11 pyqt mesa pytest pytest-cov black ruff mamba
         conda run -n testenv pip install -r requirements.txt
 
     - name: Install system libraries for Qt
