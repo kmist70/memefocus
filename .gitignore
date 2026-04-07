@@ -6,6 +6,12 @@ __pycache__/
 # Pytest cache
 .pytest_cache/
 
+# Coverage outputs
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
 # Virtual environments
 .venv/
 env/
@@ -28,4 +34,3 @@ dist/
 
 # Others
 .env
-.coverage
