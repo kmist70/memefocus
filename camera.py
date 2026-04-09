@@ -2,6 +2,7 @@ import cv2
 import mediapipe as mp
 from typing import Any
 import types
+import numpy as np
 
 # Mediapipe's types are not visible to Pylance in some environments; attempt to
 # use `mp.solutions` if present, otherwise provide a lightweight stub so tests
@@ -30,7 +31,6 @@ if mp_solutions is None:
             get_default_face_mesh_iris_connections_style=lambda: None
         ),
     )
-import numpy as np
 
 
 class GazeTracker:
