@@ -9,6 +9,7 @@ import types
 # Mediapipe installation.
 mp_solutions: Any = getattr(mp, "solutions", None)
 if mp_solutions is None:
+
     class _DummyFaceMesh:
         def __init__(self, *args, **kwargs):
             pass
@@ -151,7 +152,10 @@ def run_feed(cap: cv2.VideoCapture) -> None:
             if tracker.is_calibrated and iris_pos is not None:
                 cv2.circle(
                     frame,
-                    (int(iris_pos[0] * frame.shape[1]), int(iris_pos[1] * frame.shape[0])),
+                    (
+                        int(iris_pos[0] * frame.shape[1]),
+                        int(iris_pos[1] * frame.shape[0]),
+                    ),
                     5,
                     color,
                     -1,
