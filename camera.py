@@ -25,7 +25,9 @@ if mp_solutions is None:
     mp_solutions = types.SimpleNamespace(
         face_mesh=types.SimpleNamespace(FaceMesh=_DummyFaceMesh, FACEMESH_IRISES=None),
         drawing_utils=types.SimpleNamespace(draw_landmarks=lambda *a, **k: None),
-        drawing_styles=types.SimpleNamespace(get_default_face_mesh_iris_connections_style=lambda: None),
+        drawing_styles=types.SimpleNamespace(
+            get_default_face_mesh_iris_connections_style=lambda: None
+        ),
     )
 import numpy as np
 
