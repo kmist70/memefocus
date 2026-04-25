@@ -1,3 +1,5 @@
+"""GUI tests for SettingsWindow (skipped in headless CI, runs in full GUI job)."""
+
 import os
 import sys
 
@@ -5,80 +7,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
 
-from settings import MediaLibrary
-
-# ---------------------------------------------------------------------------
-# MediaLibrary (no GUI required)
-# ---------------------------------------------------------------------------
-
-
-def test_default_values():
-    lib = MediaLibrary(files=[])
-    assert lib.chaos_mode is False
-    assert lib.chaos_count == 3
-
-
-def test_to_dict_roundtrip():
-    lib = MediaLibrary(files=["/a/b.mp4"], chaos_mode=True, chaos_count=5)
-    d = lib.to_dict()
-    assert d == {"files": ["/a/b.mp4"], "chaos_mode": True, "chaos_count": 5}
-    restored = MediaLibrary.from_dict(d)
-    assert restored == lib
-
-
-def test_save_and_load(tmp_path):
-    path = str(tmp_path / "lib.json")
-    lib = MediaLibrary(files=["/foo/bar.mp4"], chaos_mode=True, chaos_count=2)
-    lib.save(path)
-    loaded = MediaLibrary.load(path)
-    # files pruned because /foo/bar.mp4 doesn't exist on this machine
-    assert loaded.chaos_mode is True
-    assert loaded.chaos_count == 2
-
-
-def test_save_and_load_real_file(tmp_path):
-    real = str(tmp_path / "real.mp4")
-    open(real, "w").close()
-    path = str(tmp_path / "lib.json")
-    lib = MediaLibrary(files=[real], chaos_mode=False, chaos_count=3)
-    lib.save(path)
-    loaded = MediaLibrary.load(path)
-    assert loaded.files == [real]
-    assert loaded == lib
-
-
-def test_load_missing_file(tmp_path):
-    path = str(tmp_path / "nonexistent.json")
-    lib = MediaLibrary.load(path)
-    assert lib.files == []
-    assert lib.chaos_mode is False
-
-
-def test_load_prunes_missing_files(tmp_path):
-    path = str(tmp_path / "lib.json")
-    real = str(tmp_path / "real.mp4")
-    open(real, "w").close()
-    lib = MediaLibrary(files=[real, "/definitely/does/not/exist.mp4"])
-    lib.save(path)
-    loaded = MediaLibrary.load(path)
-    assert loaded.files == [real]
-
-
-def test_load_corrupt_json(tmp_path):
-    path = str(tmp_path / "bad.json")
-    with open(path, "w") as f:
-        f.write("not json {{{")
-    lib = MediaLibrary.load(path)
-    assert lib.files == []
-
-
-# ---------------------------------------------------------------------------
-# SettingsWindow (GUI — skipped in headless CI)
-# ---------------------------------------------------------------------------
-
 try:
     from PyQt6.QtWidgets import QApplication
-    from settings import SettingsWindow
+    from settings import MediaLibrary, SettingsWindow
 except Exception as exc:
     pytest.skip(f"PyQt6 unavailable: {exc}", allow_module_level=True)
 

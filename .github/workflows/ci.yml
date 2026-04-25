@@ -36,7 +36,7 @@ jobs:
       run: ruff check .
 
     - name: Run Pytest (unit & non-GUI) with Coverage
-      run: pytest -m "not gui" --cov=camera --cov-fail-under=60
+      run: pytest -m "not gui" --cov=camera --cov=settings --cov-fail-under=60
 
   gui-tests:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
