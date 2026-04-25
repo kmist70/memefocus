@@ -5,7 +5,6 @@ import os
 import sys
 from dataclasses import dataclass, field
 
-from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QApplication,
     QDialog,
@@ -139,9 +138,7 @@ class SettingsWindow(QDialog):
         self.chaos_count_spin.setEnabled(checked)
 
     def _on_accept(self) -> None:
-        files = [
-            self.file_list.item(i).text() for i in range(self.file_list.count())
-        ]
+        files = [self.file_list.item(i).text() for i in range(self.file_list.count())]
         if not files:
             QMessageBox.warning(
                 self,
@@ -158,9 +155,7 @@ class SettingsWindow(QDialog):
         self.accept()
 
     def get_library(self) -> MediaLibrary:
-        files = [
-            self.file_list.item(i).text() for i in range(self.file_list.count())
-        ]
+        files = [self.file_list.item(i).text() for i in range(self.file_list.count())]
         return MediaLibrary(
             files=files,
             chaos_mode=self.chaos_checkbox.isChecked(),
@@ -169,7 +164,7 @@ class SettingsWindow(QDialog):
 
 
 def main() -> None:
-    app = QApplication.instance() or QApplication(sys.argv)
+    QApplication.instance() or QApplication(sys.argv)
     win = SettingsWindow()
     if win.exec() == QDialog.DialogCode.Accepted:
         lib = win.get_library()

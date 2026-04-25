@@ -8,6 +8,7 @@ from unittest.mock import MagicMock
 
 try:
     import main as main_module
+    from settings import MediaLibrary
 except Exception as exc:
     pytest.skip(
         f"Requirements unavailable: {exc}",
@@ -17,7 +18,23 @@ except Exception as exc:
 pytestmark = pytest.mark.gui
 
 
+def _mock_settings_window(monkeypatch, files=None, chaos_mode=False, chaos_count=3):
+    """Patch SettingsWindow so main() doesn't block on the dialog."""
+    mock_library = MediaLibrary(
+        files=files or ["/fake/clip.mp4"],
+        chaos_mode=chaos_mode,
+        chaos_count=chaos_count,
+    )
+    mock_win = MagicMock()
+    mock_win.exec.return_value = 1  # QDialog.DialogCode.Accepted == 1
+    mock_win.get_library.return_value = mock_library
+    monkeypatch.setattr(main_module, "SettingsWindow", lambda: mock_win)
+    return mock_library
+
+
 def test_main_integration(monkeypatch):
+    _mock_settings_window(monkeypatch)
+
     mock_cap = MagicMock()
     mock_cap.isOpened.return_value = True
 
@@ -65,6 +82,8 @@ def test_main_integration(monkeypatch):
 
 
 def test_main_camera_failure(monkeypatch, capsys):
+    _mock_settings_window(monkeypatch)
+
     def mock_get_camera(index=0):
         raise RuntimeError("Camera boom")
 
