@@ -33,6 +33,8 @@ def main() -> None:
 
     # Holder for last printed status so we only log on changes
     last_status_holder = {"value": None}
+    # Track distraction state so play/stop fire on transitions, not every frame
+    distraction_state = {"active": False}
 
     # Whether to show OpenCV windows (default: off). Set `SHOW_OPENCV_WINDOW=1` to enable.
     SHOW_OPENCV_WINDOW = os.environ.get("SHOW_OPENCV_WINDOW", "0") in (
@@ -87,15 +89,14 @@ def main() -> None:
                     except Exception:
                         pass
 
-                # Normal operation after calibration
+                # Normal operation after calibration \u2014 fire on transition only
                 elif "Distracted" in status:
-                    if tracker.is_calibrated:
-                        if not overlay.isVisible():
-                            overlay.set_message(
-                                "\u26a0 FOCUS BROKEN", QColor(255, 50, 50, 255)
-                            )
-                            overlay.show_overlay()
-
+                    if tracker.is_calibrated and not distraction_state["active"]:
+                        distraction_state["active"] = True
+                        overlay.set_message(
+                            "\u26a0 FOCUS BROKEN", QColor(255, 50, 50, 255)
+                        )
+                        overlay.show_overlay()
                         if library.files:
                             try:
                                 if library.chaos_mode:
@@ -109,13 +110,13 @@ def main() -> None:
                                 pass
 
                 elif "Focused" in status:
-                    # stop playback and hide overlay
-                    try:
-                        media_controller.stop()
-                    except Exception:
-                        pass
-                    overlay.clear_message()
-                    if overlay.isVisible():
+                    if distraction_state["active"]:
+                        distraction_state["active"] = False
+                        try:
+                            media_controller.stop()
+                        except Exception:
+                            pass
+                        overlay.clear_message()
                         overlay.hide_overlay()
             except Exception:
                 # defensive: don't allow overlay/media errors to crash the app
