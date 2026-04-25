@@ -34,3 +34,6 @@ dist/
 
 # Others
 .env
+
+# MediaPipe face landmarker model (auto-downloaded on first run, see camera.py)
+face_landmarker.task
