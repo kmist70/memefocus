@@ -1,7 +1,5 @@
 """Non-GUI unit tests for MediaLibrary (runs in CI without a display)."""
 
-
-
 from settings import MediaLibrary
 
 
