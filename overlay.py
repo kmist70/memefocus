@@ -1,11 +1,12 @@
 import sys
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QPainter
 from PyQt6.QtWidgets import QApplication, QWidget
 
 
 class OverlayWindow(QWidget):
+    overlay_hidden = pyqtSignal()
     """Transparent, always-on-top, click-through punishment overlay.
 
     Week 3 deliverable: window shell with correct OS-level flags.
@@ -15,6 +16,9 @@ class OverlayWindow(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self._configure_window()
+        # Current overlay message (shown centered). When None, use default placeholder.
+        self._message: str | None = None
+        self._message_color = QColor(255, 50, 50, 255)
 
     def _configure_window(self) -> None:
         self.setWindowFlags(
@@ -42,7 +46,34 @@ class OverlayWindow(QWidget):
 
     def hide_overlay(self) -> None:
         """Hide the overlay without destroying it."""
+        self._message = None
         self.hide()
+
+    def hideEvent(self, event) -> None:  # noqa: N802
+        """Emit a signal when the overlay is hidden by any means."""
+        try:
+            super().hideEvent(event)
+        except Exception:
+            pass
+        try:
+            self.overlay_hidden.emit()
+        except Exception:
+            pass
+
+    def set_message(self, text: str, color: QColor | None = None) -> None:
+        """Set a centered overlay message and update paint state.
+
+        Use `clear_message()` to remove the custom message.
+        """
+        self._message = text
+        if color is not None:
+            self._message_color = color
+        self.update()
+
+    def clear_message(self) -> None:
+        """Clear any active overlay message and refresh."""
+        self._message = None
+        self.update()
 
     # ------------------------------------------------------------------
     # Painting
@@ -55,14 +86,19 @@ class OverlayWindow(QWidget):
         # Semi-transparent dark fill
         painter.fillRect(self.rect(), QColor(0, 0, 0, 180))
 
-        # Placeholder warning text (replaced by media in Week 5)
+        # Draw either the active message or the default placeholder
         font = QFont("Arial", 48, QFont.Weight.Bold)
         painter.setFont(font)
+
+        if self._message:
+            painter.setPen(self._message_color)
+            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self._message)
+            return
+
+        # Placeholder warning text (replaced by media in Week 5)
         painter.setPen(QColor(255, 50, 50, 255))
         painter.drawText(
-            self.rect(),
-            Qt.AlignmentFlag.AlignCenter,
-            "\u26a0 FOCUS BROKEN",
+            self.rect(), Qt.AlignmentFlag.AlignCenter, "\u26a0 FOCUS BROKEN"
         )
 
 

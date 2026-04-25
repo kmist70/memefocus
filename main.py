@@ -31,6 +31,24 @@ def main() -> None:
     overlay = OverlayWindow()
     media_controller = MediaController()
 
+    # If the overlay is hidden manually (e.g. user clicks to close), ensure
+    # internal distraction state and any media playback are reset so a
+    # subsequent distraction will re-open the overlay and restart media.
+    def _on_overlay_hidden() -> None:
+        if distraction_state.get("active"):
+            try:
+                media_controller.stop()
+            except Exception:
+                pass
+            distraction_state["active"] = False
+
+    try:
+        overlay.overlay_hidden.connect(_on_overlay_hidden)
+    except Exception:
+        # If the overlay doesn't expose a Qt signal in some test environments,
+        # ignore and continue (tests will still exercise show/hide behavior).
+        pass
+
     # Holder for last printed status so we only log on changes
     last_status_holder = {"value": None}
     # Track distraction state so play/stop fire on transitions, not every frame

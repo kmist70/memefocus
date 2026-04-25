@@ -186,6 +186,14 @@ def test_process_frame_distracted(monkeypatch):
     tracker.baseline_iris = np.array([0.3, 0.3])
 
     dummy_frame = np.zeros((480, 640, 3), dtype=np.uint8)
-    iris_pos, status = tracker.process_frame(dummy_frame)
+    # Distracted must persist across multiple consecutive frames to avoid
+    # single-frame spikes (such as blinks) causing an immediate distraction.
+    persistence = getattr(tracker, "_distracted_persistence", 3)
+    # For the first (persistence-1) frames we should still be reported as Focused
+    for _ in range(max(0, persistence - 1)):
+        iris_pos, status = tracker.process_frame(dummy_frame)
+        assert status == "Focused"
 
+    # On the Nth consecutive noisy frame, we should transition to Distracted
+    iris_pos, status = tracker.process_frame(dummy_frame)
     assert status == "Distracted!"

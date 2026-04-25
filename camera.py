@@ -76,6 +76,14 @@ class GazeTracker:
         self.is_calibrated = False
         self.focus_threshold = float(os.environ.get("FOCUS_THRESHOLD", "0.015"))
 
+        # Require this many consecutive frames exceeding the focus threshold
+        # before declaring the user distracted. This avoids single-frame
+        # spikes (for example, blinks) triggering a full "Distracted!" state.
+        self._distracted_counter = 0
+        self._distracted_persistence = int(
+            os.environ.get("DISTRACTED_PERSISTENCE", "3")
+        )
+
         self.haar_cascade = None
         try:
             cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
@@ -151,6 +159,8 @@ class GazeTracker:
                 except Exception:
                     pass
 
+            # Reset transient distraction counter when face/landmarks are lost
+            self._distracted_counter = 0
             if self._debug_save_frames:
                 self._maybe_save_debug_frame(frame, "no_face")
             return None, "No Face Detected"
@@ -170,13 +180,26 @@ class GazeTracker:
             if self.calibration_frames >= self.required_calibration_frames:
                 self.is_calibrated = True
 
+            # Reset transient distraction counter during calibration
+            self._distracted_counter = 0
             progress = int(
                 (self.calibration_frames / self.required_calibration_frames) * 100
             )
             return current_iris_pos, f"Calibrating: {progress}% (Look at Center)"
 
         deviation = np.linalg.norm(current_iris_pos - self.baseline_iris)
-        status = "Distracted!" if deviation > self.focus_threshold else "Focused"
+
+        # Bump or reset the distracted frame counter depending on deviation.
+        if deviation > self.focus_threshold:
+            self._distracted_counter += 1
+        else:
+            self._distracted_counter = 0
+
+        status = (
+            "Distracted!"
+            if self._distracted_counter >= self._distracted_persistence
+            else "Focused"
+        )
         return current_iris_pos, status
 
 

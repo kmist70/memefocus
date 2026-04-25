@@ -91,6 +91,26 @@ class MediaController:
         self._vlc_stop()
         self._qt_stop()
 
+    def is_playing(self) -> bool:
+        """Return True if any media is currently active/playing."""
+        if self._use_vlc():
+            try:
+                if self._vlc_player is not None and self._vlc_player.is_playing():
+                    return True
+                for p in self._vlc_chaos:
+                    if p.is_playing():
+                        return True
+            except Exception:
+                pass
+            return False
+        for p in self._qt_players:
+            try:
+                if p.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
+                    return True
+            except Exception:
+                pass
+        return False
+
     def chaos(self, paths: List[str], count: int = 3, stagger: float = 0.15) -> None:
         """Layer multiple clips simultaneously for high-intensity feedback."""
         if not paths:
