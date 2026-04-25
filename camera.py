@@ -111,6 +111,51 @@ def get_camera(index: int = 0) -> cv2.VideoCapture:
     return cap
 
 
+def process_and_draw(tracker: GazeTracker, frame: Any) -> tuple[Any, Any, str]:
+    iris_pos = None
+    status = ""
+
+    if isinstance(frame, np.ndarray):
+        # 1. Mirror and Process
+        frame = cv2.flip(frame, 1)
+        iris_pos, status = tracker.process_frame(frame)
+
+        # 2. Safe Drawing Logic
+        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        results = tracker.face_mesh.process(rgb)
+
+        if results.multi_face_landmarks:
+            for landmarks in results.multi_face_landmarks:
+                mp_solutions.drawing_utils.draw_landmarks(
+                    frame,
+                    landmarks,
+                    mp_solutions.face_mesh.FACEMESH_IRISES,
+                    None,
+                    mp_solutions.drawing_styles.get_default_face_mesh_iris_connections_style(),
+                )
+
+        # 3. UI Overlay
+        color = (0, 255, 0) if "Focused" in status else (0, 0, 255)
+        if "Calibrating" in status:
+            color = (0, 255, 255)
+
+        cv2.putText(frame, status, (30, 50), cv2.FONT_HERSHEY_SIMPLEX, 1, color, 2)
+
+        if tracker.is_calibrated and iris_pos is not None:
+            cv2.circle(
+                frame,
+                (
+                    int(iris_pos[0] * frame.shape[1]),
+                    int(iris_pos[1] * frame.shape[0]),
+                ),
+                5,
+                color,
+                -1,
+            )
+
+    return frame, iris_pos, status
+
+
 def run_feed(cap: cv2.VideoCapture) -> None:
     tracker = GazeTracker()
 
@@ -119,47 +164,7 @@ def run_feed(cap: cv2.VideoCapture) -> None:
         if not ret:
             break
 
-        iris_pos = None
-        status = ""
-
-        # If `frame` is a real image array, run the gaze processing and overlays.
-        if isinstance(frame, np.ndarray):
-            # 1. Mirror and Process
-            frame = cv2.flip(frame, 1)
-            iris_pos, status = tracker.process_frame(frame)
-
-            # 2. Safe Drawing Logic
-            rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-            results = tracker.face_mesh.process(rgb)
-
-            if results.multi_face_landmarks:
-                for landmarks in results.multi_face_landmarks:
-                    mp_solutions.drawing_utils.draw_landmarks(
-                        frame,
-                        landmarks,
-                        mp_solutions.face_mesh.FACEMESH_IRISES,
-                        None,
-                        mp_solutions.drawing_styles.get_default_face_mesh_iris_connections_style(),
-                    )
-
-            # 3. UI Overlay
-            color = (0, 255, 0) if "Focused" in status else (0, 0, 255)
-            if "Calibrating" in status:
-                color = (0, 255, 255)
-
-            cv2.putText(frame, status, (30, 50), cv2.FONT_HERSHEY_SIMPLEX, 1, color, 2)
-
-            if tracker.is_calibrated and iris_pos is not None:
-                cv2.circle(
-                    frame,
-                    (
-                        int(iris_pos[0] * frame.shape[1]),
-                        int(iris_pos[1] * frame.shape[0]),
-                    ),
-                    5,
-                    color,
-                    -1,
-                )
+        frame, iris_pos, status = process_and_draw(tracker, frame)
 
         # Show whatever frame object we have (tests monkeypatch `imshow`).
         cv2.imshow("Gaze Tracker Feed", frame)
