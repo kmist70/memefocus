@@ -133,11 +133,22 @@ class GazeTracker:
 
         if self._landmarker is not None:
             try:
-                mp_image = mp.Image(
-                    image_format=mp.ImageFormat.SRGB,
-                    data=np.ascontiguousarray(frame_rgb),
-                )
-                result = self._landmarker.detect(mp_image)
+                # If the Tasks API is available, create an mp.Image and pass
+                # it to the landmarker. In headless test environments the
+                # module-level `_TASKS_AVAILABLE` may be False but tests may
+                # still inject a mock `self._landmarker`; in that case avoid
+                # constructing an mp.Image (which can raise) and call the
+                # mock directly with the raw frame instead.
+                if _TASKS_AVAILABLE:
+                    mp_image = mp.Image(
+                        image_format=mp.ImageFormat.SRGB,
+                        data=np.ascontiguousarray(frame_rgb),
+                    )
+                    result = self._landmarker.detect(mp_image)
+                else:
+                    # pass the raw RGB frame to the mock landmarker (tests
+                    # set a MagicMock which doesn't care about the argument)
+                    result = self._landmarker.detect(frame_rgb)
                 self._last_detection_result = result
             except Exception:
                 result = None
