@@ -70,7 +70,7 @@ class MediaLibrary:
         return lib
 
 
-if _HAVE_QT:
+if _HAVE_QT:  # pragma: no cover - exercised by GUI-marked tests
 
     class SettingsWindow(QDialog):
         def __init__(self, library_path: str = _DEFAULT_LIBRARY_PATH) -> None:
@@ -195,7 +195,11 @@ else:
             return self._library
 
 
-def main() -> None:
+def main() -> None:  # pragma: no cover - manual GUI entrypoint
+    if not _HAVE_QT:
+        print("PyQt6 unavailable; settings UI cannot start in this environment.")
+        sys.exit(1)
+
     QApplication.instance() or QApplication(sys.argv)
     win = SettingsWindow()
     if win.exec() == QDialog.DialogCode.Accepted:
