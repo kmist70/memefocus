@@ -1,5 +1,5 @@
 import threading
-from typing import Callable
+from typing import Callable, Optional
 
 GRACE_PERIOD = 3.0
 
@@ -8,15 +8,15 @@ class SessionManager:
     def __init__(
         self,
         grace_period: float = GRACE_PERIOD,
-        on_warning: Callable[[], None] | None = None,
-        on_punishment: Callable[[], None] | None = None,
-        on_clear: Callable[[], None] | None = None,
+        on_warning: Optional[Callable[[], None]] = None,
+        on_punishment: Optional[Callable[[], None]] = None,
+        on_clear: Optional[Callable[[], None]] = None,
     ) -> None:
         self.grace_period = grace_period
         self._on_warning = on_warning
         self._on_punishment = on_punishment
         self._on_clear = on_clear
-        self._timer: threading.Timer | None = None
+        self._timer: Optional[threading.Timer] = None
         self._warning_active = False
         self._lock = threading.Lock()
 
