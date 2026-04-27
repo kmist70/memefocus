@@ -74,14 +74,14 @@ class GazeTracker:
         )
         self.baseline_iris = None
         self.is_calibrated = False
-        self.focus_threshold = float(os.environ.get("FOCUS_THRESHOLD", "0.04"))
+        self.focus_threshold = float(os.environ.get("FOCUS_THRESHOLD", "0.05"))
 
         # Require this many consecutive frames exceeding the focus threshold
-        # before declaring the user distracted. At ~30 FPS, 20 frames ≈ 0.67s
+        # before declaring the user distracted. At ~30 FPS, 30 frames ≈ 1s
         # of continuous distraction before triggering.
         self._distracted_counter = 0
         self._distracted_persistence = int(
-            os.environ.get("DISTRACTED_PERSISTENCE", "20")
+            os.environ.get("DISTRACTED_PERSISTENCE", "30")
         )
 
         self.haar_cascade = None
