@@ -155,10 +155,23 @@ class OverlayWindow(QWidget):
 
 
 def main() -> None:
-    """Run the overlay standalone for manual visual testing."""
+    """Run the overlay standalone for manual visual testing.
+
+    Shows the warning phase for 3 s, then switches to punishment overlay.
+    """
     app = QApplication(sys.argv)
     overlay = OverlayWindow()
-    overlay.show_overlay()
+    overlay.show_warning(3.0)
+
+    # After 3 s switch to punishment overlay
+    from PyQt6.QtCore import QTimer
+
+    def _show_punishment():
+        overlay.hide_warning()
+        overlay.set_message("⚠ FOCUS BROKEN")
+        overlay.show_overlay()
+
+    QTimer.singleShot(3000, _show_punishment)
     sys.exit(app.exec())
 
 
