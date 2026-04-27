@@ -1,10 +1,16 @@
+import os
+import random
 import sys
 import cv2
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QDialog
 from PyQt6.QtCore import QTimer
+from PyQt6.QtGui import QColor
+import signal
 
 from camera import get_camera, GazeTracker, process_and_draw
+from media.controller import MediaController
 from overlay import OverlayWindow
+from settings import SettingsWindow
 
 
 def main() -> None:
@@ -16,28 +22,138 @@ def main() -> None:
         print(f"Failed to initialize camera: {e}")
         sys.exit(1)
 
+    settings_win = SettingsWindow()
+    if settings_win.exec() != QDialog.DialogCode.Accepted:
+        sys.exit(0)
+    library = settings_win.get_library()
+
     tracker = GazeTracker()
     overlay = OverlayWindow()
+    media_controller = MediaController()
+
+    # If the overlay is hidden manually (e.g. user clicks to close), ensure
+    # internal distraction state and any media playback are reset so a
+    # subsequent distraction will re-open the overlay and restart media.
+    def _on_overlay_hidden() -> None:
+        if distraction_state.get("active"):
+            try:
+                media_controller.stop()
+            except Exception:
+                pass
+            distraction_state["active"] = False
+
+    try:
+        overlay.overlay_hidden.connect(_on_overlay_hidden)
+    except Exception:
+        # If the overlay doesn't expose a Qt signal in some test environments,
+        # ignore and continue (tests will still exercise show/hide behavior).
+        pass
+
+    # Holder for last printed status so we only log on changes
+    last_status_holder = {"value": None}
+    # Track distraction state so play/stop fire on transitions, not every frame
+    distraction_state = {"active": False}
+
+    # Whether to show OpenCV windows (default: off). Set `SHOW_OPENCV_WINDOW=1` to enable.
+    SHOW_OPENCV_WINDOW = os.environ.get("SHOW_OPENCV_WINDOW", "0") in (
+        "1",
+        "true",
+        "True",
+    )
+
+    # Allow Ctrl+C in the terminal to quit the app cleanly
+    signal.signal(signal.SIGINT, lambda *_: app.quit())
+    signal.signal(signal.SIGTERM, lambda *_: app.quit())
 
     def update_frame() -> None:
-        ret, frame = cap.read()
-        if not ret:
-            return
+        try:
+            ret, frame = cap.read()
+            if not ret:
+                return
 
-        frame, _, status = process_and_draw(tracker, frame)
+            frame, _, status = process_and_draw(tracker, frame)
 
-        # Overlay Control Logic
-        if "Distracted" in status:
-            if not overlay.isVisible():
-                overlay.show_overlay()
-        elif "Focused" in status:
-            if overlay.isVisible():
-                overlay.hide_overlay()
+            # Print status changes for debugging when running headless
+            if status != last_status_holder["value"]:
+                print(
+                    f"[MemeFocus] Status: {status} | Calibrated: {tracker.is_calibrated}"
+                )
+                last_status_holder["value"] = status
 
-        cv2.imshow("MemeFocus Gaze Tracker", frame)
+            # Overlay + Media Control Logic
+            try:
+                # Calibration phase: show progress message in overlay
+                if "Calibrating" in status:
+                    overlay.set_message(status, QColor(255, 215, 0, 255))
+                    if not overlay.isVisible():
+                        overlay.show_overlay()
+                    # Ensure no media plays during calibration
+                    try:
+                        media_controller.stop()
+                    except Exception:
+                        pass
 
-        if cv2.waitKey(1) & 0xFF == ord("q"):
-            app.quit()
+                # Face detected but no landmarks: prompt user to center face
+                elif (
+                    "Face Detected (no landmarks)" in status
+                    or "No Face Detected" in status
+                ):
+                    prompt = "Position face & look at camera"
+                    overlay.set_message(prompt, QColor(200, 200, 255, 255))
+                    if not overlay.isVisible():
+                        overlay.show_overlay()
+                    try:
+                        media_controller.stop()
+                    except Exception:
+                        pass
+
+                # Normal operation after calibration \u2014 fire on transition only
+                elif "Distracted" in status:
+                    if tracker.is_calibrated and not distraction_state["active"]:
+                        distraction_state["active"] = True
+                        overlay.set_message(
+                            "\u26a0 FOCUS BROKEN", QColor(255, 50, 50, 255)
+                        )
+                        overlay.show_overlay()
+                        if library.files:
+                            try:
+                                if library.chaos_mode:
+                                    media_controller.chaos(
+                                        library.files,
+                                        count=library.chaos_count,
+                                    )
+                                else:
+                                    media_controller.play(random.choice(library.files))
+                            except Exception:
+                                pass
+
+                elif "Focused" in status:
+                    if distraction_state["active"]:
+                        distraction_state["active"] = False
+                        try:
+                            media_controller.stop()
+                        except Exception:
+                            pass
+                        overlay.clear_message()
+                        overlay.hide_overlay()
+            except Exception:
+                # defensive: don't allow overlay/media errors to crash the app
+                pass
+
+            if SHOW_OPENCV_WINDOW:
+                cv2.imshow("MemeFocus Gaze Tracker", frame)
+
+            # Always call waitKey (safe) so tests that monkeypatch it can signal quit.
+            try:
+                k = cv2.waitKey(1)
+                if isinstance(k, int) and (k & 0xFF) == ord("q"):
+                    app.quit()
+            except Exception:
+                # Some environments may not support waitKey; ignore failures.
+                pass
+        except Exception as exc:
+            # Log error and continue; avoid crashing the whole app on single-frame errors
+            print("Error in update_frame:", exc)
 
     # Poll camera and update at ~30 FPS (every 33ms)
     timer = QTimer()
