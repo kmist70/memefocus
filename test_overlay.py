@@ -91,3 +91,56 @@ def test_show_hide_show_cycles_correctly(window):
     window.hide_overlay()
     window.show_overlay()
     assert window.isVisible()
+
+
+# ---------------------------------------------------------------------------
+# Warning phase — show_warning / hide_warning
+# ---------------------------------------------------------------------------
+
+
+def test_show_warning_makes_overlay_visible(window, app):
+    window.show_warning(3.0)
+    app.processEvents()
+    assert window.isVisible()
+
+
+def test_show_warning_sets_warning_mode(window, app):
+    window.show_warning(3.0)
+    app.processEvents()
+    assert window._warning_mode is True
+
+
+def test_show_warning_sets_remaining(window, app):
+    window.show_warning(5.0)
+    app.processEvents()
+    assert window._remaining == pytest.approx(5.0)
+
+
+def test_hide_warning_clears_warning_mode(window, app):
+    window.show_warning(3.0)
+    app.processEvents()
+    window.hide_warning()
+    app.processEvents()
+    assert window._warning_mode is False
+
+
+def test_hide_warning_hides_overlay(window, app):
+    window.show_warning(3.0)
+    app.processEvents()
+    window.hide_warning()
+    app.processEvents()
+    assert not window.isVisible()
+
+
+def test_warning_remaining_decreases_on_tick(window, app):
+    window.show_warning(3.0)
+    app.processEvents()
+    before = window._remaining
+    window._tick()
+    assert window._remaining < before
+
+
+def test_remaining_does_not_go_below_zero(window):
+    window._remaining = 0.05
+    window._tick()
+    assert window._remaining == pytest.approx(0.0)
