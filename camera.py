@@ -269,7 +269,7 @@ def process_and_draw(tracker: GazeTracker, frame: Any) -> tuple[Any, Any, str]:
     return frame, iris_pos, status
 
 
-def run_feed(cap: cv2.VideoCapture) -> None:
+def run_feed(cap: cv2.VideoCapture, session=None) -> None:
     tracker = GazeTracker()
 
     while True:
@@ -279,6 +279,12 @@ def run_feed(cap: cv2.VideoCapture) -> None:
 
         frame, iris_pos, status = process_and_draw(tracker, frame)
         cv2.imshow("Gaze Tracker Feed", frame)
+
+        if session is not None and tracker.is_calibrated:
+            if status == "Distracted!":
+                session.gaze_lost()
+            elif status == "Focused":
+                session.gaze_returned()
 
         if cv2.waitKey(1) & 0xFF == ord("q"):
             break
