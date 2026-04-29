@@ -2,9 +2,8 @@ import sys
 import cv2
 import numpy as np
 from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QLabel
-from PyQt6.QtCore import QTimer, Qt, QRect
-from PyQt6.QtGui import QImage, QPixmap, QColor, QFont
-from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtCore import QTimer, Qt
+from PyQt6.QtGui import QImage, QPixmap, QFont
 
 from camera import get_camera, GazeTracker, process_and_draw
 
