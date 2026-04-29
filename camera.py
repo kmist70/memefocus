@@ -74,14 +74,14 @@ class GazeTracker:
         )
         self.baseline_iris = None
         self.is_calibrated = False
-        self.focus_threshold = float(os.environ.get("FOCUS_THRESHOLD", "0.015"))
+        self.focus_threshold = float(os.environ.get("FOCUS_THRESHOLD", "0.05"))
 
         # Require this many consecutive frames exceeding the focus threshold
-        # before declaring the user distracted. This avoids single-frame
-        # spikes (for example, blinks) triggering a full "Distracted!" state.
+        # before declaring the user distracted. At ~30 FPS, 30 frames ≈ 1s
+        # of continuous distraction before triggering.
         self._distracted_counter = 0
         self._distracted_persistence = int(
-            os.environ.get("DISTRACTED_PERSISTENCE", "3")
+            os.environ.get("DISTRACTED_PERSISTENCE", "30")
         )
 
         self.haar_cascade = None
@@ -269,7 +269,7 @@ def process_and_draw(tracker: GazeTracker, frame: Any) -> tuple[Any, Any, str]:
     return frame, iris_pos, status
 
 
-def run_feed(cap: cv2.VideoCapture) -> None:
+def run_feed(cap: cv2.VideoCapture, session=None) -> None:
     tracker = GazeTracker()
 
     while True:
@@ -279,6 +279,12 @@ def run_feed(cap: cv2.VideoCapture) -> None:
 
         frame, iris_pos, status = process_and_draw(tracker, frame)
         cv2.imshow("Gaze Tracker Feed", frame)
+
+        if session is not None and tracker.is_calibrated:
+            if status == "Distracted!":
+                session.gaze_lost()
+            elif status == "Focused":
+                session.gaze_returned()
 
         if cv2.waitKey(1) & 0xFF == ord("q"):
             break

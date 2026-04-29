@@ -115,7 +115,7 @@ def test_gaze_tracker_init(monkeypatch):
     assert tracker.required_calibration_frames == 60
     assert tracker.baseline_iris is None
     assert tracker.is_calibrated is False
-    assert tracker.focus_threshold == 0.015
+    assert tracker.focus_threshold == 0.05
 
 
 def test_get_iris_center(monkeypatch):

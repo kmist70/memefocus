@@ -1,4 +1,5 @@
 import os
+import queue
 import random
 import sys
 import cv2
@@ -10,6 +11,7 @@ import signal
 from camera import get_camera, GazeTracker, process_and_draw
 from media.controller import MediaController
 from overlay import OverlayWindow
+from session import SessionManager
 from settings import SettingsWindow
 
 
@@ -31,10 +33,20 @@ def main() -> None:
     overlay = OverlayWindow()
     media_controller = MediaController()
 
+    _event_queue: queue.Queue = queue.Queue()
+
+    session = SessionManager(
+        grace_period=float(os.environ.get("GRACE_PERIOD", "3.0")),
+        on_warning=lambda: _event_queue.put("warning"),
+        on_punishment=lambda: _event_queue.put("punishment"),
+        on_clear=lambda: _event_queue.put("clear"),
+    )
+
     # If the overlay is hidden manually (e.g. user clicks to close), ensure
     # internal distraction state and any media playback are reset so a
     # subsequent distraction will re-open the overlay and restart media.
     def _on_overlay_hidden() -> None:
+        session.stop()
         if distraction_state.get("active"):
             try:
                 media_controller.stop()
@@ -80,6 +92,41 @@ def main() -> None:
                 )
                 last_status_holder["value"] = status
 
+            # Drain session events posted from the timer thread
+            try:
+                while not _event_queue.empty():
+                    event = _event_queue.get_nowait()
+                    if event == "warning":
+                        overlay.show_warning(session.grace_period)
+                    elif event == "punishment":
+                        overlay.hide_warning()
+                        distraction_state["active"] = True
+                        overlay.set_message(
+                            "\u26a0 FOCUS BROKEN", QColor(255, 50, 50, 255)
+                        )
+                        overlay.show_overlay()
+                        if library.files:
+                            try:
+                                if library.chaos_mode:
+                                    media_controller.chaos(
+                                        library.files, count=library.chaos_count
+                                    )
+                                else:
+                                    media_controller.play(random.choice(library.files))
+                            except Exception:
+                                pass
+                    elif event == "clear":
+                        overlay.hide_warning()
+                        distraction_state["active"] = False
+                        try:
+                            media_controller.stop()
+                        except Exception:
+                            pass
+                        overlay.clear_message()
+                        overlay.hide_overlay()
+            except Exception:
+                pass
+
             # Overlay + Media Control Logic
             try:
                 # Calibration phase: show progress message in overlay
@@ -87,7 +134,6 @@ def main() -> None:
                     overlay.set_message(status, QColor(255, 215, 0, 255))
                     if not overlay.isVisible():
                         overlay.show_overlay()
-                    # Ensure no media plays during calibration
                     try:
                         media_controller.stop()
                     except Exception:
@@ -107,35 +153,14 @@ def main() -> None:
                     except Exception:
                         pass
 
-                # Normal operation after calibration \u2014 fire on transition only
+                # After calibration: delegate to SessionManager for grace period
                 elif "Distracted" in status:
-                    if tracker.is_calibrated and not distraction_state["active"]:
-                        distraction_state["active"] = True
-                        overlay.set_message(
-                            "\u26a0 FOCUS BROKEN", QColor(255, 50, 50, 255)
-                        )
-                        overlay.show_overlay()
-                        if library.files:
-                            try:
-                                if library.chaos_mode:
-                                    media_controller.chaos(
-                                        library.files,
-                                        count=library.chaos_count,
-                                    )
-                                else:
-                                    media_controller.play(random.choice(library.files))
-                            except Exception:
-                                pass
+                    if tracker.is_calibrated:
+                        session.gaze_lost()
 
                 elif "Focused" in status:
-                    if distraction_state["active"]:
-                        distraction_state["active"] = False
-                        try:
-                            media_controller.stop()
-                        except Exception:
-                            pass
-                        overlay.clear_message()
-                        overlay.hide_overlay()
+                    session.gaze_returned()
+
             except Exception:
                 # defensive: don't allow overlay/media errors to crash the app
                 pass
@@ -163,6 +188,7 @@ def main() -> None:
     exit_code = app.exec()
 
     # Cleanup
+    session.stop()
     if tracker.face_mesh is not None:
         try:
             tracker.face_mesh.close()
