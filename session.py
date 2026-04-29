@@ -18,11 +18,12 @@ class SessionManager:
         self._on_clear = on_clear
         self._timer: Optional[threading.Timer] = None
         self._warning_active = False
+        self._punishment_triggered = False
         self._lock = threading.Lock()
 
     def gaze_lost(self) -> None:
         with self._lock:
-            if self._warning_active:
+            if self._warning_active or self._punishment_triggered:
                 return
             self._warning_active = True
             if self._on_warning:
@@ -33,12 +34,13 @@ class SessionManager:
 
     def gaze_returned(self) -> None:
         with self._lock:
-            if not self._warning_active:
+            if not self._warning_active and not self._punishment_triggered:
                 return
             if self._timer:
                 self._timer.cancel()
                 self._timer = None
             self._warning_active = False
+            self._punishment_triggered = False
         if self._on_clear:
             self._on_clear()
 
@@ -46,8 +48,14 @@ class SessionManager:
         with self._lock:
             self._timer = None
             self._warning_active = False
+            self._punishment_triggered = True
         if self._on_punishment:
             self._on_punishment()
+
+    def is_punished(self) -> bool:
+        """Check if punishment has already been triggered in this distraction cycle."""
+        with self._lock:
+            return self._punishment_triggered
 
     def stop(self) -> None:
         with self._lock:
@@ -55,3 +63,4 @@ class SessionManager:
                 self._timer.cancel()
                 self._timer = None
             self._warning_active = False
+            self._punishment_triggered = False

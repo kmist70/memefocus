@@ -9,6 +9,7 @@ from PyQt6.QtGui import QColor
 import signal
 
 from camera import get_camera, GazeTracker, process_and_draw
+from control_panel import ControlPanel
 from media.controller import MediaController
 from overlay import OverlayWindow
 from session import SessionManager
@@ -31,6 +32,7 @@ def main() -> None:
 
     tracker = GazeTracker()
     overlay = OverlayWindow()
+    control_panel = ControlPanel()
     media_controller = MediaController()
 
     _event_queue: queue.Queue = queue.Queue()
@@ -41,6 +43,26 @@ def main() -> None:
         on_punishment=lambda: _event_queue.put("punishment"),
         on_clear=lambda: _event_queue.put("clear"),
     )
+
+    def _on_session_paused(is_paused: bool) -> None:
+        """Handle session pause/resume."""
+        if is_paused:
+            session.stop()
+            overlay.hide_overlay()
+            overlay.hide_warning()
+            try:
+                media_controller.stop()
+            except Exception:
+                pass
+            distraction_state["active"] = False
+
+    def _on_session_ended() -> None:
+        """Handle end session request."""
+        app.quit()
+
+    control_panel.session_paused.connect(_on_session_paused)
+    control_panel.session_ended.connect(_on_session_ended)
+    control_panel.show()
 
     # If the overlay is hidden manually (e.g. user clicks to close), ensure
     # internal distraction state and any media playback are reset so a
@@ -97,7 +119,8 @@ def main() -> None:
                 while not _event_queue.empty():
                     event = _event_queue.get_nowait()
                     if event == "warning":
-                        overlay.show_warning(session.grace_period)
+                        if not session.is_punished():
+                            overlay.show_warning(session.grace_period)
                     elif event == "punishment":
                         overlay.hide_warning()
                         distraction_state["active"] = True
@@ -129,37 +152,41 @@ def main() -> None:
 
             # Overlay + Media Control Logic
             try:
-                # Calibration phase: show progress message in overlay
-                if "Calibrating" in status:
-                    overlay.set_message(status, QColor(255, 215, 0, 255))
-                    if not overlay.isVisible():
-                        overlay.show_overlay()
-                    try:
-                        media_controller.stop()
-                    except Exception:
-                        pass
+                if control_panel.is_paused():
+                    # When paused, skip all gaze tracking logic
+                    pass
+                else:
+                    # Calibration phase: show progress message in overlay
+                    if "Calibrating" in status:
+                        overlay.set_message(status, QColor(255, 215, 0, 255))
+                        if not overlay.isVisible():
+                            overlay.show_overlay()
+                        try:
+                            media_controller.stop()
+                        except Exception:
+                            pass
 
-                # Face detected but no landmarks: prompt user to center face
-                elif (
-                    "Face Detected (no landmarks)" in status
-                    or "No Face Detected" in status
-                ):
-                    prompt = "Position face & look at camera"
-                    overlay.set_message(prompt, QColor(200, 200, 255, 255))
-                    if not overlay.isVisible():
-                        overlay.show_overlay()
-                    try:
-                        media_controller.stop()
-                    except Exception:
-                        pass
+                    # Face detected but no landmarks: prompt user to center face
+                    elif (
+                        "Face Detected (no landmarks)" in status
+                        or "No Face Detected" in status
+                    ):
+                        prompt = "Position face & look at camera"
+                        overlay.set_message(prompt, QColor(200, 200, 255, 255))
+                        if not overlay.isVisible():
+                            overlay.show_overlay()
+                        try:
+                            media_controller.stop()
+                        except Exception:
+                            pass
 
-                # After calibration: delegate to SessionManager for grace period
-                elif "Distracted" in status:
-                    if tracker.is_calibrated:
-                        session.gaze_lost()
+                    # After calibration: delegate to SessionManager for grace period
+                    elif "Distracted" in status:
+                        if tracker.is_calibrated and not session.is_punished():
+                            session.gaze_lost()
 
-                elif "Focused" in status:
-                    session.gaze_returned()
+                    elif "Focused" in status:
+                        session.gaze_returned()
 
             except Exception:
                 # defensive: don't allow overlay/media errors to crash the app
@@ -188,6 +215,7 @@ def main() -> None:
     exit_code = app.exec()
 
     # Cleanup
+    control_panel.close()
     session.stop()
     if tracker.face_mesh is not None:
         try:
