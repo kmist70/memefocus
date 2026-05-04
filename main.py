@@ -135,7 +135,7 @@ def main() -> None:
                                         library.files, count=library.chaos_count
                                     )
                                 else:
-                                    media_controller.play(random.choice(library.files))
+                                    media_controller.play(random.choice(library.files), loop=True)
                             except Exception:
                                 pass
                     elif event == "clear":
@@ -171,14 +171,17 @@ def main() -> None:
                         "Face Detected (no landmarks)" in status
                         or "No Face Detected" in status
                     ):
-                        prompt = "Position face & look at camera"
-                        overlay.set_message(prompt, QColor(200, 200, 255, 255))
-                        if not overlay.isVisible():
-                            overlay.show_overlay()
-                        try:
-                            media_controller.stop()
-                        except Exception:
-                            pass
+                        if not tracker.is_calibrated:
+                            prompt = "Position face & look at camera"
+                            overlay.set_message(prompt, QColor(200, 200, 255, 255))
+                            if not overlay.isVisible():
+                                overlay.show_overlay()
+                            try:
+                                media_controller.stop()
+                            except Exception:
+                                pass
+                        elif not session.is_punished():
+                            session.gaze_lost()
 
                     # After calibration: delegate to SessionManager for grace period
                     elif "Distracted" in status:

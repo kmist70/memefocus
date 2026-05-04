@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import sys
 
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
@@ -92,7 +94,7 @@ class OverlayWindow(QWidget):
     def _on_hide_warning(self) -> None:
         self._tick_timer.stop()
         self._warning_mode = False
-        self.hide()
+        self.update()
 
     def _tick(self) -> None:
         self._remaining = max(0.0, self._remaining - 0.1)

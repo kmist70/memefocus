@@ -2,7 +2,7 @@ import cv2
 import mediapipe as mp
 import os
 import time
-from typing import Any
+from typing import Any, Optional
 import numpy as np
 
 try:
@@ -203,18 +203,20 @@ class GazeTracker:
         # Bump or reset the distracted frame counter depending on deviation.
         if deviation > self.focus_threshold:
             self._distracted_counter += 1
+            status = (
+                "Distracted!"
+                if self._distracted_counter >= self._distracted_persistence
+                else "Looking away..."
+            )
         else:
             self._distracted_counter = 0
-
-        status = (
-            "Distracted!"
-            if self._distracted_counter >= self._distracted_persistence
-            else "Focused"
-        )
+            status = "Focused"
         return current_iris_pos, status
 
 
-def get_camera(index: int = 0) -> cv2.VideoCapture:
+def get_camera(index: Optional[int] = None) -> cv2.VideoCapture:
+    if index is None:
+        index = int(os.environ.get("CAMERA_INDEX", "0"))
     cap = cv2.VideoCapture(index)
     if not cap.isOpened():
         raise RuntimeError(f"Cannot open camera at index {index}")
