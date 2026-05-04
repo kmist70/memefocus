@@ -135,12 +135,21 @@ class MediaController:
                 try:
 
                     def _on_end(ev, pl=player, m=media):
-                        try:
-                            pl.stop()
-                            pl.set_media(m)
-                            pl.play()
-                        except Exception:
-                            pass
+                        import threading
+                        import time
+
+                        def _restart():
+                            time.sleep(
+                                0.1
+                            )  # Prevent infinite loop on invalid/empty media
+                            try:
+                                pl.stop()
+                                pl.set_media(m)
+                                pl.play()
+                            except Exception:
+                                pass
+
+                        threading.Thread(target=_restart, daemon=True).start()
 
                     em = player.event_manager()
                     em.event_attach(self._vlc.EventType.MediaPlayerEndReached, _on_end)
@@ -211,16 +220,24 @@ class MediaController:
             widget = self._make_video_widget(x, y, w, h)
             player = QMediaPlayer()
             audio = QAudioOutput()
+            audio.setVolume(1.0)  # Set volume to 100%
             player.setAudioOutput(audio)
             player.setVideoOutput(widget)
             player.setSource(QUrl.fromLocalFile(os.path.abspath(path)))
 
             if loop:
-                player.mediaStatusChanged.connect(
-                    lambda s, p=player: (
-                        p.play() if s == QMediaPlayer.MediaStatus.EndOfMedia else None
-                    )
-                )
+
+                def _on_qt_end(s, p=player):
+                    if s == QMediaPlayer.MediaStatus.EndOfMedia:
+
+                        def restart():
+                            p.setPosition(0)
+                            p.play()
+
+                        # Prevent synchronous infinite loop on empty/broken media
+                        QTimer.singleShot(100, restart)
+
+                player.mediaStatusChanged.connect(_on_qt_end)
 
             widget.show()
             player.play()
@@ -270,6 +287,7 @@ class MediaController:
                 )
                 player = QMediaPlayer()
                 audio = QAudioOutput()
+                audio.setVolume(1.0)  # Set volume to 100%
                 player.setAudioOutput(audio)
                 player.setVideoOutput(widget)
                 player.setSource(QUrl.fromLocalFile(os.path.abspath(path)))

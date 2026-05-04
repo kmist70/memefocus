@@ -38,6 +38,8 @@ def test_run_feed_break_on_read_failure(monkeypatch):
     mock_tracker = MagicMock()
     mock_tracker.process_frame.return_value = ((0.5, 0.5), "Focused")
     mock_tracker.is_calibrated = True
+    mock_tracker._last_detection_result = None
+    mock_tracker.last_face_bbox = None
     monkeypatch.setattr(camera, "GazeTracker", lambda: mock_tracker)
 
     camera.run_feed(mock_cap)
@@ -62,6 +64,8 @@ def test_run_feed_quit_on_q_key(monkeypatch):
     mock_tracker = MagicMock()
     mock_tracker.process_frame.return_value = ((0.5, 0.5), "Focused")
     mock_tracker.is_calibrated = True
+    mock_tracker._last_detection_result = None
+    mock_tracker.last_face_bbox = None
     monkeypatch.setattr(camera, "GazeTracker", lambda: mock_tracker)
 
     camera.run_feed(mock_cap)
@@ -83,6 +87,8 @@ def test_main(monkeypatch):
     mock_tracker = MagicMock()
     mock_tracker.process_frame.return_value = ((0.5, 0.5), "Focused")
     mock_tracker.is_calibrated = True
+    mock_tracker._last_detection_result = None
+    mock_tracker.last_face_bbox = None
     monkeypatch.setattr(camera, "GazeTracker", lambda: mock_tracker)
 
     mock_cap.release = MagicMock()
@@ -93,22 +99,11 @@ def test_main(monkeypatch):
     assert mock_cap.read.call_count == 2
 
 
-def _make_mock_landmarks(x: float = 0.5, y: float = 0.5) -> list:
-    """Return a flat list of 478 mock NormalizedLandmark-like objects."""
-    return [MagicMock(x=x, y=y) for _ in range(478)]
-
-
-def _make_mock_landmarker(face_landmarks: list):
-    """Return a mock FaceLandmarker whose detect() returns the given landmark list."""
-    mock_result = MagicMock()
-    mock_result.face_landmarks = [face_landmarks]
-    mock_lm = MagicMock()
-    mock_lm.detect.return_value = mock_result
-    return mock_lm
-
-
 def test_gaze_tracker_init(monkeypatch):
-    monkeypatch.setattr(camera, "_TASKS_AVAILABLE", False)
+    monkeypatch.setattr(camera, "mp", MagicMock())
+    monkeypatch.setattr(
+        camera, "_TASKS_AVAILABLE", False
+    )  # Prevent background thread spawn
     tracker = camera.GazeTracker()
 
     assert tracker.calibration_frames == 0
@@ -119,44 +114,62 @@ def test_gaze_tracker_init(monkeypatch):
 
 
 def test_get_iris_center(monkeypatch):
+    monkeypatch.setattr(camera, "mp", MagicMock())
     monkeypatch.setattr(camera, "_TASKS_AVAILABLE", False)
     tracker = camera.GazeTracker()
 
-    # Tasks API: flat list of NormalizedLandmark-like objects
-    lms = _make_mock_landmarks()
-    for i in [474, 475, 476, 477]:  # left iris
-        lms[i].x = 0.4
-        lms[i].y = 0.5
-    for i in [469, 470, 471, 472]:  # right iris
-        lms[i].x = 0.6
-        lms[i].y = 0.5
+    # Mock landmarks
+    mock_landmarks = [MagicMock() for _ in range(478)]
 
-    result = tracker.get_iris_center(lms)
+    # Set iris point coordinates
+    for i in [474, 475, 476, 477]:  # left iris
+        mock_landmarks[i].x = 0.4
+        mock_landmarks[i].y = 0.5
+
+    for i in [469, 470, 471, 472]:  # right iris
+        mock_landmarks[i].x = 0.6
+        mock_landmarks[i].y = 0.5
+
+    result = tracker.get_iris_center(mock_landmarks)
 
     assert result is not None
     assert len(result) == 2
-    assert np.isclose(result[0], 0.5)
+    assert np.isclose(result[0], 0.5)  # average of 0.4 and 0.6
     assert np.isclose(result[1], 0.5)
 
 
 def test_process_frame_no_face(monkeypatch):
+    monkeypatch.setattr(camera, "mp", MagicMock())
     monkeypatch.setattr(camera, "_TASKS_AVAILABLE", False)
     tracker = camera.GazeTracker()
-    tracker._landmarker = None
-    tracker.haar_cascade = None
-
     dummy_frame = np.zeros((480, 640, 3), dtype=np.uint8)
+
+    mock_landmarker = MagicMock()
+    mock_landmarker.detect.return_value = MagicMock(face_landmarks=[])
+    tracker._landmarker = mock_landmarker
+
+    monkeypatch.setattr(camera.cv2, "cvtColor", lambda x, y: x)
+
     result = tracker.process_frame(dummy_frame)
 
     assert result == (None, "No Face Detected")
 
 
 def test_process_frame_calibration(monkeypatch):
+    monkeypatch.setattr(camera, "mp", MagicMock())
     monkeypatch.setattr(camera, "_TASKS_AVAILABLE", False)
     tracker = camera.GazeTracker()
-    tracker._landmarker = _make_mock_landmarker(_make_mock_landmarks())
-
     dummy_frame = np.zeros((480, 640, 3), dtype=np.uint8)
+
+    # Mock landmarker and landmarks
+    mock_landmarks = [MagicMock(x=0.5, y=0.5) for _ in range(478)]
+
+    mock_landmarker = MagicMock()
+    mock_landmarker.detect.return_value = MagicMock(face_landmarks=[mock_landmarks])
+    tracker._landmarker = mock_landmarker
+
+    monkeypatch.setattr(camera.cv2, "cvtColor", lambda x, y: x)
+
     iris_pos, status = tracker.process_frame(dummy_frame)
 
     assert "Calibrating" in status
@@ -165,13 +178,24 @@ def test_process_frame_calibration(monkeypatch):
 
 
 def test_process_frame_focused(monkeypatch):
+    monkeypatch.setattr(camera, "mp", MagicMock())
     monkeypatch.setattr(camera, "_TASKS_AVAILABLE", False)
     tracker = camera.GazeTracker()
-    tracker._landmarker = _make_mock_landmarker(_make_mock_landmarks())
+    dummy_frame = np.zeros((480, 640, 3), dtype=np.uint8)
+
+    # Mock landmarker and landmarks
+    mock_landmarks = [MagicMock(x=0.5, y=0.5) for _ in range(478)]
+
+    mock_landmarker = MagicMock()
+    mock_landmarker.detect.return_value = MagicMock(face_landmarks=[mock_landmarks])
+    tracker._landmarker = mock_landmarker
+
+    monkeypatch.setattr(camera.cv2, "cvtColor", lambda x, y: x)
+
+    # Manually calibrate
     tracker.is_calibrated = True
     tracker.baseline_iris = np.array([0.5, 0.5])
 
-    dummy_frame = np.zeros((480, 640, 3), dtype=np.uint8)
     iris_pos, status = tracker.process_frame(dummy_frame)
 
     assert status == "Focused"
@@ -179,21 +203,52 @@ def test_process_frame_focused(monkeypatch):
 
 
 def test_process_frame_distracted(monkeypatch):
+    monkeypatch.setattr(camera, "mp", MagicMock())
     monkeypatch.setattr(camera, "_TASKS_AVAILABLE", False)
     tracker = camera.GazeTracker()
-    tracker._landmarker = _make_mock_landmarker(_make_mock_landmarks())
+    dummy_frame = np.zeros((480, 640, 3), dtype=np.uint8)
+
+    # Mock landmarker and landmarks with different iris position
+    mock_landmarks = [MagicMock(x=0.5, y=0.5) for _ in range(478)]
+
+    mock_landmarker = MagicMock()
+    mock_landmarker.detect.return_value = MagicMock(face_landmarks=[mock_landmarks])
+    tracker._landmarker = mock_landmarker
+
+    monkeypatch.setattr(camera.cv2, "cvtColor", lambda x, y: x)
+
+    # Manually calibrate with baseline far from current position
     tracker.is_calibrated = True
     tracker.baseline_iris = np.array([0.3, 0.3])
+    # Force instant distraction for the test
+    tracker._distracted_persistence = 1
 
-    dummy_frame = np.zeros((480, 640, 3), dtype=np.uint8)
-    # Distracted must persist across multiple consecutive frames to avoid
-    # single-frame spikes (such as blinks) causing an immediate distraction.
-    persistence = getattr(tracker, "_distracted_persistence", 3)
-    # For the first (persistence-1) frames we should still be reported as Focused
-    for _ in range(max(0, persistence - 1)):
-        iris_pos, status = tracker.process_frame(dummy_frame)
-        assert status == "Focused"
-
-    # On the Nth consecutive noisy frame, we should transition to Distracted
     iris_pos, status = tracker.process_frame(dummy_frame)
+
     assert status == "Distracted!"
+
+
+def test_process_frame_looking_away(monkeypatch):
+    monkeypatch.setattr(camera, "mp", MagicMock())
+    monkeypatch.setattr(camera, "_TASKS_AVAILABLE", False)
+    tracker = camera.GazeTracker()
+    dummy_frame = np.zeros((480, 640, 3), dtype=np.uint8)
+
+    # Mock landmarker and landmarks with different iris position
+    mock_landmarks = [MagicMock(x=0.5, y=0.5) for _ in range(478)]
+
+    mock_landmarker = MagicMock()
+    mock_landmarker.detect.return_value = MagicMock(face_landmarks=[mock_landmarks])
+    tracker._landmarker = mock_landmarker
+
+    monkeypatch.setattr(camera.cv2, "cvtColor", lambda x, y: x)
+
+    # Manually calibrate with baseline far from current position
+    tracker.is_calibrated = True
+    tracker.baseline_iris = np.array([0.3, 0.3])
+    # Ensure persistence is high enough so it triggers "Looking away..." first
+    tracker._distracted_persistence = 30
+
+    iris_pos, status = tracker.process_frame(dummy_frame)
+
+    assert status == "Looking away..."

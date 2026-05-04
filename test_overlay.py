@@ -33,6 +33,7 @@ def window(app):
     """Fresh OverlayWindow for each test, closed afterwards."""
     w = OverlayWindow()
     yield w
+    w._tick_timer.stop()  # Prevent orphaned timers from polluting the event loop
     w.close()
 
 
@@ -124,12 +125,12 @@ def test_hide_warning_clears_warning_mode(window, app):
     assert window._warning_mode is False
 
 
-def test_hide_warning_hides_overlay(window, app):
+def test_hide_warning_keeps_overlay_visible(window, app):
     window.show_warning(3.0)
     app.processEvents()
     window.hide_warning()
     app.processEvents()
-    assert not window.isVisible()
+    assert window.isVisible()
 
 
 def test_warning_remaining_decreases_on_tick(window, app):

@@ -46,5 +46,8 @@
 - **Linting & Formatting**: PEP 8 enforced via `ruff` and `black`.
 - **Workflow**: Feature-branch workflow. CI must pass and code must be peer-reviewed before merging into `main`.
 
+## Disclaimer
+Please note that the correct camera index may vary across different devices depending on your setup (e.g., built-in vs. external webcams). Additionally, the optimal distance from the camera for accurate gaze detection can vary based on your hardware and environment.
+
 ## Privacy
 All processing is local-only. No webcam feed is ever uploaded to the cloud.
