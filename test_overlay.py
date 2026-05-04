@@ -33,6 +33,7 @@ def window(app):
     """Fresh OverlayWindow for each test, closed afterwards."""
     w = OverlayWindow()
     yield w
+    w._tick_timer.stop()  # Prevent orphaned timers from polluting the event loop
     w.close()
 
 

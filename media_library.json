@@ -1,7 +1,9 @@
 {
   "files": [
-    "/Users/kmistry/Documents/UIUC VS Code/CS 222/Team-26.100/ttt-clip.mp4"
+    "/Users/kmistry/Documents/UIUC VS Code/CS 222/Team-26.100/sample-brainrot-clips/ttt-clip.mp4",
+    "/Users/kmistry/Documents/UIUC VS Code/CS 222/Team-26.100/sample-brainrot-clips/subway-surfers.mp4",
+    "/Users/kmistry/Documents/UIUC VS Code/CS 222/Team-26.100/sample-brainrot-clips/67-original.mp4"
   ],
-  "chaos_mode": false,
+  "chaos_mode": true,
   "chaos_count": 3
 }
