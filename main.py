@@ -135,7 +135,9 @@ def main() -> None:
                                         library.files, count=library.chaos_count
                                     )
                                 else:
-                                    media_controller.play(random.choice(library.files), loop=True)
+                                    media_controller.play(
+                                        random.choice(library.files), loop=True
+                                    )
                             except Exception:
                                 pass
                     elif event == "clear":

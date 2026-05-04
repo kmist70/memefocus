@@ -70,10 +70,7 @@ def test_main_integration(monkeypatch):
     monkeypatch.setattr(main_module, "GazeTracker", lambda: mock_tracker)
 
     statuses = (
-        ["Calibrating"] * 5
-        + ["Focused"] * 5
-        + ["Distracted!"] * 30
-        + ["Focused"] * 20
+        ["Calibrating"] * 5 + ["Focused"] * 5 + ["Distracted!"] * 30 + ["Focused"] * 20
     )
 
     def mock_process_and_draw(tracker, frame):

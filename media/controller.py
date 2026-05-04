@@ -139,7 +139,9 @@ class MediaController:
                         import time
 
                         def _restart():
-                            time.sleep(0.1)  # Prevent infinite loop on invalid/empty media
+                            time.sleep(
+                                0.1
+                            )  # Prevent infinite loop on invalid/empty media
                             try:
                                 pl.stop()
                                 pl.set_media(m)
@@ -224,11 +226,14 @@ class MediaController:
             player.setSource(QUrl.fromLocalFile(os.path.abspath(path)))
 
             if loop:
+
                 def _on_qt_end(s, p=player):
                     if s == QMediaPlayer.MediaStatus.EndOfMedia:
+
                         def restart():
                             p.setPosition(0)
                             p.play()
+
                         # Prevent synchronous infinite loop on empty/broken media
                         QTimer.singleShot(100, restart)
 

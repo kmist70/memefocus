@@ -101,7 +101,9 @@ def test_main(monkeypatch):
 
 def test_gaze_tracker_init(monkeypatch):
     monkeypatch.setattr(camera, "mp", MagicMock())
-    monkeypatch.setattr(camera, "_TASKS_AVAILABLE", False)  # Prevent background thread spawn
+    monkeypatch.setattr(
+        camera, "_TASKS_AVAILABLE", False
+    )  # Prevent background thread spawn
     tracker = camera.GazeTracker()
 
     assert tracker.calibration_frames == 0
@@ -163,9 +165,7 @@ def test_process_frame_calibration(monkeypatch):
     mock_landmarks = [MagicMock(x=0.5, y=0.5) for _ in range(478)]
 
     mock_landmarker = MagicMock()
-    mock_landmarker.detect.return_value = MagicMock(
-        face_landmarks=[mock_landmarks]
-    )
+    mock_landmarker.detect.return_value = MagicMock(face_landmarks=[mock_landmarks])
     tracker._landmarker = mock_landmarker
 
     monkeypatch.setattr(camera.cv2, "cvtColor", lambda x, y: x)
@@ -187,9 +187,7 @@ def test_process_frame_focused(monkeypatch):
     mock_landmarks = [MagicMock(x=0.5, y=0.5) for _ in range(478)]
 
     mock_landmarker = MagicMock()
-    mock_landmarker.detect.return_value = MagicMock(
-        face_landmarks=[mock_landmarks]
-    )
+    mock_landmarker.detect.return_value = MagicMock(face_landmarks=[mock_landmarks])
     tracker._landmarker = mock_landmarker
 
     monkeypatch.setattr(camera.cv2, "cvtColor", lambda x, y: x)
@@ -214,9 +212,7 @@ def test_process_frame_distracted(monkeypatch):
     mock_landmarks = [MagicMock(x=0.5, y=0.5) for _ in range(478)]
 
     mock_landmarker = MagicMock()
-    mock_landmarker.detect.return_value = MagicMock(
-        face_landmarks=[mock_landmarks]
-    )
+    mock_landmarker.detect.return_value = MagicMock(face_landmarks=[mock_landmarks])
     tracker._landmarker = mock_landmarker
 
     monkeypatch.setattr(camera.cv2, "cvtColor", lambda x, y: x)
@@ -242,9 +238,7 @@ def test_process_frame_looking_away(monkeypatch):
     mock_landmarks = [MagicMock(x=0.5, y=0.5) for _ in range(478)]
 
     mock_landmarker = MagicMock()
-    mock_landmarker.detect.return_value = MagicMock(
-        face_landmarks=[mock_landmarks]
-    )
+    mock_landmarker.detect.return_value = MagicMock(face_landmarks=[mock_landmarks])
     tracker._landmarker = mock_landmarker
 
     monkeypatch.setattr(camera.cv2, "cvtColor", lambda x, y: x)
