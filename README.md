@@ -79,8 +79,7 @@ flowchart LR
 1. Ensure Python 3.9 is installed (Python 3.12+ is currently unsupported by MediaPipe).
 2. Clone the repository:
   ```bash
-  git clone https://github.com/SP26-UIUC-CS222/Team-26.100.git
-  cd Team-26.100
+  git clone https://github.com/kmist70/memefocus.git
   ```
 3. Create a virtual environment and install dependencies:
   ```bash
